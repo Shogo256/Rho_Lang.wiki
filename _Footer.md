@@ -1,3 +1,6 @@
+# 1. Home.md
+=====================================================
+
 # Welcome to the ρ (RHO) Language Wiki
 
 $\rho$ (RHO) is a high-dimensional, mathematics-driven dataflow language designed to redefine parallel computation by eliminating temporal control loops.
