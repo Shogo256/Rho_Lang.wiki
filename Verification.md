@@ -1,84 +1,72 @@
 # Verification
 
-`! (EXPR)` asserts that a property holds for every cell, for every input. It is
-checked before code generation, not at runtime.
+Every claim the compiler makes is measured against something that does not
+share its code.
 
-```rho
-{
-    INPUT:◯ □ 4 1
-    (INPUT ^ 2) → OUTPUT
-    ! (OUTPUT >= 0)
-    OUTPUT → =
-}
+## The reference interpreter
+
+`src/interp.rs` executes a program directly from the specification's rules,
+generic over the number type (f64, f32, fixed point). It is the meaning of a
+program. It is slow and simple on purpose.
+
+## The differential test
+
+`difftest` generates random programs — several inputs, folds, scans, lifts,
+turns, gathers, rolls, functions with bodies, `⇒` loops — compiles each at f64
+and f32 with every sweep split across three threads, runs it through both C
+entrypoints, and compares the cells with the interpreter **bit for bit**. It
+also takes whatever the `!` check claimed about the program and holds it to the
+run: a claim the run contradicts is reported as unsound. CI runs six seeds on
+every push; locally, `./target/release/difftest 20260909 300`.
+
 ```
+seed 20260909: compared 235 (86 with two inputs, 101 iterating, 51 through a function),
+  skipped 65, mismatches 0, f32 mismatches 0, claims checked 156, unsound 0
+```
+
+## The circuit leg and the JAX test
+
+`DIFFTEST_SV=1` adds a leg that emits each program as a circuit, simulates it
+with Verilator and compares the cells with the interpreter, again bit for bit
+(87 of 88 generated programs at the last count; the one left is a construct the
+emitter refuses with a line). Fixed-point circuits are compared with the
+fixed-point interpreter. The JAX module is held to the interpreter bit for bit
+where XLA allows, and within one ulp at the scale of the space where XLA
+reorders a fold or uses its own `exp`; the tolerances were measured, not
+assumed.
+
+## What `!` checks
+
+`! (expr)` asserts a property of every cell for every input, at compile time.
+The check is interval arithmetic over binary64 rounding (binary32 under
+`--f32`): every operation's result is the exact one times `(1 ± 2⁻⁵³)`, so a
+claim that only holds over the reals is not accepted.
 
 ```
 [Phase 3] Static Constraint Solver (!) Validation...
-  └─ Backend: interval
+  └─ Backend: interval at f64
   └─ [proved]   (OUTPUT >= 0)
+  └─ [unproven] ((△ - ▽) / (△ + ▽)) — the denominator ranges over [-inf, +inf], which includes zero
+  └─ Output ∈ [0, +inf]
 ```
 
-## How a constraint about one cell reaches the whole program
+`proved` means the interval argument closes; `unproven` means it does not, and
+the build continues; `VIOLATED` means the claim is false for some cell and the
+build stops. The check assumes no overflow, subnormals or NaN. It is refuted,
+never trusted: the differential test compares its claims with real runs.
 
-The program is expanded so that a constraint is inlined through every flow that
-produced the value it mentions. What is left free are only cells of spaces nobody
-writes — the caller's input — and boundary flags. Both are genuinely free, so a
-counterexample over the expansion corresponds to a real input.
+## Determinism and threads
 
-## Two backends
+The same source gives byte-identical IR (CI checks two builds); the result
+does not depend on the number of threads or the grain (the threads test builds
+the same program for 1, 4, 7 and all threads and compares the bits); `?` is a
+hash, so a Monte Carlo run is reproducible.
 
-| Backend | Build | Strength |
-|---|---|---|
-| Interval arithmetic | default | No dependencies; sound over-approximation |
-| Z3 | `--features z3-solver` | Exact; reports a concrete counterexample |
+## Where to look
 
-Both only reject a program when a violation is certain. Anything else is reported
-as unproven and the build continues.
-
-`! (OUTPUT >= 0)` with `OUTPUT = INPUT ^ 2` is proved by either. But
-`(INPUT × INPUT) - (INPUT × INPUT) >= 0` needs Z3 — intervals cannot see that the
-two products cancel.
-
-## Divisions are checked too
-
-Every division in the program is analysed the same way. A denominator that is
-always zero is a hard error; one that merely can be zero is reported:
-
-```
-[unproven] ((△ - ▽) / (△ + ▽)) — the denominator is zero when
-           INPUT@-1 = -1, INPUT@0 = -1/2, INPUT@1 = -1, edge = true
-```
-
-Check it: with the shift on a boundary, `△ = 0 - (-1/2) = 1/2` and
-`▽ = -1 - (-1/2) = -1/2`, so the denominator is `0`. That is why
-`examples/teichmuller.rho` returns infinities on smooth input — its denominator
-is the discrete Laplacian, which vanishes. The formula is doing what it says; the
-compiler is telling you what that means.
-
-## What "proved" means
-
-The kernel computes in IEEE-754 binary64, not in ℝ, and the difference is not
-academic. Reasoning over the reals proves that `(x*x)/x > x` is impossible, so a
-mask on that test looks like a constant zero — but on the machine the quotient
-can exceed `x` by an ulp, the mask fires, and a constraint downstream breaks. A
-randomised search against real runs found exactly that case.
-
-Both backends therefore carry the standard model for round-to-nearest: every
-arithmetic result is the exact result times `(1 + δ)` with `|δ| ≤ 2⁻⁵³`. This
-keeps the useful proofs — a squared value stays non-negative through rounding,
-and `x² + 1` stays clear of zero — while refusing the ones that only hold over ℝ.
-
-Still outside the model, and so still assumptions on any proof:
-
-- overflow to ±∞ and underflow to subnormals
-- NaN inputs and NaN propagation
-- the order in which `clang` contracts operations, e.g. into an FMA
-
-## What the parser checks first
-
-Before the solver runs, the front end rejects:
-
-- undeclared spaces
-- shape mismatches between a flow's source and target
-- a missing equilibrium point (`=`)
-- control-flow keywords and symbols outside the dictionary
+- `tests/compiler_test.rs` — 158 tests: the language, the ABI, threads, fusion,
+  kept scratch, the circuit (Verilator; skipped when it is not installed), the
+  JAX module (skipped when JAX is not importable), the command line, the
+  diagnostics
+- `src/bin/difftest.rs` — the generator and the comparison
+- `.github/workflows/ci.yml` — what runs on every push

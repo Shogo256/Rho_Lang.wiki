@@ -1,137 +1,103 @@
 # Getting Started
 
-## Prerequisites
+## Install
 
-- **Rust** 1.80 or newer
-- **clang** with **LLVM 15 or newer** (the IR uses opaque pointers)
-
-The compiler prefers `clang-22` and falls back to whatever `clang` is on `PATH`.
-It emits no target triple, so clang supplies the host's — there is nothing
-x86-specific in the output.
-
-Optionally, **libz3-dev** to build the SMT constraint backend.
-
-## 1. Build
+The Python package ships the compiler; clang (LLVM 15 or newer) must be on the
+machine, since `rhoc` asks it to build the shared library.
 
 ```bash
-cargo build --release
-cargo test
+pip install rho-lang                                                   # once a release is on PyPI
+maturin build --release && pip install target/wheels/rho_lang-*.whl   # your own build
 ```
 
-Or use the container, which pins the whole toolchain:
+To work on the compiler itself (Rust 1.88+ and clang):
 
 ```bash
-docker build -t escoffier1156/rho-lang .
-docker run -it escoffier1156/rho-lang
+git clone https://github.com/Escoffier1156/Rho_Lang.git && cd Rho_Lang
+cargo build --release && cargo test
 ```
 
-## 2. Compile a kernel
+## Compile and run
 
 ```bash
-cargo run --release --bin rhoc -- examples/matrix_add.rho
+rhoc examples/matrix_add.rho                       # writes libkernel.so
+printf '1 2 3 4\n5 6 7 8\n' > in.txt
+rhoc examples/matrix_add.rho --run INPUT=in.txt    # runs it: prints OUTPUT, one row per line
 ```
 
-This writes `libkernel.so` and reports what the constraint solver could prove,
-plus how many cells the kernel sweeps.
+`--run SPACE=FILE` reads an input from a file (raw little-endian doubles for
+`.bin`, whitespace-separated numbers otherwise, as many as the space has cells)
+and runs the kernel once; `--write SPACE=FILE` keeps any space it wrote,
+intermediates included. A program with `⇒` reports its sweeps and whether it
+settled.
 
 | Flag | Effect |
 |---|---|
-| `-o <path>` | Output path (default `libkernel.so`) |
-| `--dump-llvm` | Print the generated IR |
-| `--dump-dag` | Print the dataflow trace |
-| `--tau <v>` | Bind the threshold symbol `𝜏` (default `0.0`) |
+| `--run SPACE=FILE`, `--write SPACE=FILE` | Files in and out, as above |
+| `--tau <v>` | Bind the threshold `𝜏` (default `0.0`) |
+| `--max-iter <N>` | Cap every `⇒` at `N` sweeps; required by a program that iterates |
+| `--f32` | Compute at single precision |
+| `--threads <N>` | Split every sweep across `N` threads; `0` (default) is one per CPU. `RHO_THREADS` overrides at run time |
+| `--portable` | Build for any x86-64 rather than this machine |
 | `--bind NAME=0x…` | Point a space at an address the caller owns |
-| `--no-simd` | Emit only scalar loops |
+| `--emit-jax <FILE.py>` | Also write the program as a JAX module (`rho`, `rho_jit`) |
+| `--emit-sv <DIR>` | Also write the program as a SystemVerilog pipeline with a Verilator harness |
+| `--fixed <W.F>` | Make the circuit's cells fixed point, e.g. `32.16` |
+| `--dump-llvm`, `--dump-dag`, `--no-simd` | Print the IR, print the dataflow, emit scalar loops only |
 
-Build with `--features z3-solver` to discharge `!` constraints with SMT instead
-of interval arithmetic.
+## From Python
 
-## 3. Call it from Python
-
-**A kernel's grid size comes from its `◯ □` declaration — ask for it rather than
-guessing.** A buffer shorter than that is a memory error, not a short result.
+Write the flows once, without declarations; each shape you call with is
+compiled once and cached (`~/.cache/rho-lang`, or `RHO_CACHE_DIR`).
 
 ```python
-import ctypes
+from rho import Kernel
 
-lib = ctypes.CDLL('./libkernel.so')
+blur = Kernel("((▷0INPUT + ▽0INPUT + ▷1INPUT + ▽1INPUT + INPUT) / 5.0) → =")
+out = blur(INPUT=image)                       # nested lists or numpy arrays
+mix = Kernel("((A × W) + (B × (1.0 - W))) → =")
+out = mix(A=a, B=b, W=w)                      # every named argument is a space
 
-lib.rho_kernel_element_count.restype = ctypes.c_int64
-n = lib.rho_kernel_element_count()          # matrix_add.rho -> 4
-
-Buffer = ctypes.c_double * n
-src = Buffer(*[float(i + 1) for i in range(n)])
-dst = Buffer()
-
-lib.rho_kernel_exec_with_args.argtypes = [ctypes.POINTER(ctypes.c_double)] * 2
-lib.rho_kernel_exec_with_args.restype = None
-lib.rho_kernel_exec_with_args(src, dst)
-
-print(list(dst))        # [2.0, 4.0, 6.0, 8.0]
+relax = Kernel("INPUT → X\n((INPUT / 4.0) + ((▷X + ▽X) / 4.0)) ⇒ X\nX → =", tau=1e-12, max_iter=200)
+x = relax(INPUT=b); relax.sweeps(), relax.converged()
 ```
 
-`examples/teichmuller.rho` declares `◯ □ 1024 1024`, so it needs **1,048,576**
-doubles — not 1024.
-
-Or use the wrapper, which checks the lengths for you:
+Against a compiled `.so` by hand, `rho.RhoEngine` wraps the C ABI and checks
+buffer lengths:
 
 ```python
 from rho import RhoEngine
-
 engine = RhoEngine()
-engine.compile_rho_file("examples/matrix_add.rho")
-print(engine.element_count(), engine.get_metadata())
-engine.execute_kernel_with_args(src, dst)
+engine.compile_rho_file("examples/matmul.rho")
+engine.spaces()      # [('A', [2,3,1], 'input'), ('B', [1,3,4], 'input'), ('OUTPUT', [2,4], 'output')]
+engine.execute_spaces({"A": a, "B": b, "OUTPUT": c})
 ```
-
-Passing a buffer that is too short raises a `ValueError` naming the shortfall
-instead of running off the end.
-
-## 4. Zero copy, without pointers
-
-Compile the kernel against the address of a buffer you already own, and the call
-takes no arguments at all:
-
-```python
-import ctypes
-from rho import RhoEngine
-
-buf = (ctypes.c_double * 4)(1.0, 2.0, 3.0, 4.0)
-
-engine = RhoEngine()
-engine.compile_rho_file("examples/matrix_add.rho", bind={"INPUT": buf})
-engine.execute_kernel(buf)
-
-print(list(buf))        # [2.0, 4.0, 6.0, 8.0] — written in place
-```
-
-An unbound `OUTPUT` means the grid is transformed in place. A kernel whose
-`INPUT` is unbound refuses to run through this entrypoint rather than reading an
-address the process does not own.
 
 ## The C ABI
 
 | Symbol | Signature | Purpose |
 |---|---|---|
-| `rho_kernel_element_count` | `int64_t (void)` | Cells swept; the minimum buffer length |
-| `rho_kernel_exec_with_args` | `void (const double *in, double *out)` | Run it. Buffers **must** hold `element_count()` doubles |
+| `rho_kernel_exec_spaces` | `void (void **spaces)` | One pointer per space, in the order `rho_kernel_metadata()` lists them. Inputs must be given; a null intermediate is the kernel's own |
+| `rho_kernel_exec_with_args` | `void (const double *in, double *out)` | The two-pointer form; buffers hold `rho_kernel_element_count()` values |
 | `rho_kernel_exec_bounded` | `void (const double *in, double *out, int64_t n)` | Same, clamped to `n` cells |
-| `rho_kernel_metadata` | `const char * (void)` | JSON: element count, every space's shape, and any bindings |
-| `rho_kernel_exec` | `void (void)` | Zero-copy against the compiled-in addresses |
+| `rho_kernel_metadata` | `const char * (void)` | JSON: every space's name, shape and role, and the loop's cap and tolerance |
+| `rho_kernel_sweeps`, `rho_kernel_converged` | `int64_t (void)` | Sweeps the last call's `⇒` took, and whether every one settled |
+| `rho_kernel_element_count` | `int64_t (void)` | The larger of the input's and the output's cell counts |
+| `rho_kernel_exec` | `void (void)` | Zero-copy: runs against the addresses bound with `&[0x…]` or `--bind` |
 
-A `NULL` output pointer makes the kernel write in place; a `NULL` input pointer
-makes it return without touching memory.
+A null output pointer makes the two-pointer form write in place; a null input
+pointer makes it return without touching memory. Scratch the kernel owns is kept
+between calls and freed when the library unloads.
 
-## Vector lowering
+## The other two targets
 
-A sweep of known length is split into a scalar head, a `<4 x double>` vector body
-and a scalar tail, sized so every vector load stays inside the buffer; boundary
-tests run per lane. `--no-simd` forces the scalar path, and the two are verified
-to agree bit for bit.
+```bash
+rhoc program.rho --emit-jax module.py            # module.rho(...) and module.rho_jit
+rhoc program.rho --emit-sv build --fixed 32.16   # build/rho_kernel.sv + a Verilator harness
+```
 
-It is worth being clear about what this buys: `clang -O3` vectorises **no** loops
-on the scalar IR by itself — the boundary select defeats it — and explicit
-lowering roughly doubles the packed-double instructions emitted. Wall clock still
-only improves 1.0–1.1x on large grids, because streaming megabytes of doubles is
-bound by memory bandwidth. The gain is that vectorisation is guaranteed and
-visible in the IR, not that it is fast.
+The JAX module returns every written space with `rho_sweeps` and
+`rho_converged`; `jax.jit` and `jax.vmap` apply, and `jax.grad` to programs
+without `⇒`. The circuit is one cell per clock with line buffers for the
+shifts, accumulators for the folds and block RAM for `⇒`; Verilator simulates
+it against the interpreter and Yosys synthesises it. Specification §7 and §8.
