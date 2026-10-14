@@ -100,4 +100,4 @@ The JAX module returns every written space with `rho_sweeps` and
 `rho_converged`; `jax.jit` and `jax.vmap` apply, and `jax.grad` to programs
 without `⇒`. The circuit is one cell per clock with line buffers for the
 shifts, accumulators for the folds and block RAM for `⇒`; Verilator simulates
-it against the interpreter and Yosys synthesises it. Specification §7 and §8.
+it against the interpreter and Yosys synthesises it; see [[Verification]].

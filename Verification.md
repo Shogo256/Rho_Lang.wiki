@@ -5,7 +5,7 @@ share its code.
 
 ## The reference interpreter
 
-`src/interp.rs` executes a program directly from the specification's rules,
+`src/interp.rs` executes a program directly from the language's rules,
 generic over the number type (f64, f32, fixed point). It is the meaning of a
 program. It is slow and simple on purpose.
 

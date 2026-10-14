@@ -45,10 +45,8 @@ nested arrays, data-dependent branching beyond `⇒`, an integer type, FFT.
 - [[Verification]] — the reference interpreter, the differential test, the circuit leg, and what `!` checks
 
 The repository's [README](https://github.com/Escoffier1156/Rho_Lang#readme)
-states what ρ claims and how each claim is checked; the
-[specification](https://github.com/Escoffier1156/Rho_Lang/blob/main/docs/SPECIFICATION.md)
-is the reference; the [roadmap](https://github.com/Escoffier1156/Rho_Lang/blob/main/docs/ROADMAP.md)
-says what 1.0 is and what could follow.
+states what ρ can do, what it claims and how each claim is checked; these
+pages are the reference.
 
 ## Status
 
