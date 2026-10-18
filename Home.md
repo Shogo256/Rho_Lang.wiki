@@ -1,5 +1,13 @@
 # ρ (RHO)
 
+```
+   _ __
+  | '_ \      ρ (RHO) 1.0.0
+  | |_) |     an array language in the line of APL
+  | .__/      one source → a native kernel, a JAX module, a circuit
+  |_|
+```
+
 ρ is an array language in the line of APL, compiled to native kernels. A
 program declares grids and writes flows over them, whole: a shift reads a
 neighbour, a fold collapses an axis, a scan runs along one, a lift stretches one
