@@ -24,6 +24,25 @@ seed 20260909: compared 235 (86 with two inputs, 101 iterating, 51 through a fun
   skipped 65, mismatches 0, f32 mismatches 0, claims checked 156, unsound 0
 ```
 
+## Integer programs
+
+`DIFFTEST_MODQ=1` generates programs over integers mod q = 3329 shaped like an
+ML-KEM kernel: products and sums under tracked bounds, floors, division by a
+power of two and by q, the folding and conditional subtraction of a
+reduction, comparisons whose `ind` masks a term, and a `⌷` by a public
+permutation. Each is held to the interpreter at binary64; the interpreter in
+32-bit fixed point is held to the one in binary64, so a value that passes
+2^31 shows as the two parting; the constant-time rules are checked; and with
+`DIFFTEST_SV=1` the circuit at `--fixed 32.0` is simulated against the
+fixed-point interpreter. With the bound loosened to 2^40 the mode reports
+fixed point parting from binary64 in 9 of 300 programs; at 2^31, none.
+
+```
+seed 20260909 (integers mod q): compared 300, skipped 0, mismatches 0,
+  fixed point parted from binary64 0, constant-time refusals 0
+  circuit at 32.0: 20 compared, 0 mismatches, 0 failed
+```
+
 ## The circuit leg and the JAX test
 
 `DIFFTEST_SV=1` adds a leg that emits each program as a circuit, simulates it

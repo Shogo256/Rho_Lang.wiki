@@ -43,6 +43,7 @@ settled.
 | `--emit-jax <FILE.py>` | Also write the program as a JAX module (`rho`, `rho_jit`) |
 | `--emit-sv <DIR>` | Also write the program as a SystemVerilog pipeline with a Verilator harness |
 | `--fixed <W.F>` | Make the circuit's cells fixed point, e.g. `32.16` |
+| `--constant-time`, `--public NAME,…` | Refuse the program unless its cells may be secrets: no division or residue by a non-constant, no `sqrt` `exp` `log` `sin` `cos` or fractional power, no `⇒`, and `⌷` only at positions made of `⍳`, constants and the `--public` spaces |
 | `--dump-llvm`, `--dump-dag`, `--no-simd` | Print the IR, print the dataflow, emit scalar loops only |
 
 ## From Python
@@ -84,6 +85,7 @@ engine.execute_spaces({"A": a, "B": b, "OUTPUT": c})
 | `rho_kernel_sweeps`, `rho_kernel_converged` | `int64_t (void)` | Sweeps the last call's `⇒` took, and whether every one settled |
 | `rho_kernel_element_count` | `int64_t (void)` | The larger of the input's and the output's cell counts |
 | `rho_kernel_exec` | `void (void)` | Zero-copy: runs against the addresses bound with `&[0x…]` or `--bind` |
+| `rho_kernel_zeroize` | `void (void)` | Overwrite the scratch kept between calls and the stack an entrypoint's frame used; call it from where the kernel was called, before letting secrets go |
 
 A null output pointer makes the two-pointer form write in place; a null input
 pointer makes it return without touching memory. Scratch the kernel owns is kept
