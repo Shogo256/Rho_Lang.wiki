@@ -40,7 +40,15 @@ fixed point parting from binary64 in 9 of 300 programs; at 2^31, none.
 ```
 seed 20260909 (integers mod q): compared 300, skipped 0, mismatches 0,
   fixed point parted from binary64 0, constant-time refusals 0
-  circuit at 32.0: 20 compared, 0 mismatches, 0 failed
+```
+
+and with `DIFFTEST_SV=1` over 20 rounds, the circuits as written and, where
+fusing changes them, fused:
+
+```
+seed 20260909 (integers mod q): compared 20, skipped 0, mismatches 0,
+  fixed point parted from binary64 0, constant-time refusals 0
+  circuit at 32.0: 37 compared (17 of them fused), 0 mismatches, 0 failed
 ```
 
 ## The circuit leg and the JAX test
@@ -48,8 +56,10 @@ seed 20260909 (integers mod q): compared 300, skipped 0, mismatches 0,
 `DIFFTEST_SV=1` adds a leg that emits each program as a circuit, simulates it
 with Verilator and compares the cells with the interpreter, again bit for bit
 (87 of 88 generated programs at the last count; the one left is a construct the
-emitter refuses with a line). Fixed-point circuits are compared with the
-fixed-point interpreter. The JAX module is held to the interpreter bit for bit
+emitter refuses with a line). Where fusing changes the circuit (`--fuse`), the
+fused circuit is simulated and compared too: 21 of 28 programs in the last
+40 rounds. Fixed-point circuits are compared with the fixed-point
+interpreter. The JAX module is held to the interpreter bit for bit
 where XLA allows, and within one ulp at the scale of the space where XLA
 reorders a fold or uses its own `exp`; the tolerances were measured, not
 assumed.
@@ -83,7 +93,7 @@ hash, so a Monte Carlo run is reproducible.
 
 ## Where to look
 
-- `tests/compiler_test.rs` — 158 tests: the language, the ABI, threads, fusion,
+- `tests/compiler_test.rs` — 168 tests: the language, the ABI, threads, fusion,
   kept scratch, the circuit (Verilator; skipped when it is not installed), the
   JAX module (skipped when JAX is not importable), the command line, the
   diagnostics
