@@ -49,6 +49,12 @@ settled.
 | `--constant-time`, `--public NAME,…` | Refuse the program unless its cells may be secrets: no division or residue by a non-constant, no `sqrt` `exp` `log` `sin` `cos` or fractional power, no `⇒`, and `⌷` only at positions made of `⍳`, constants and the `--public` spaces |
 | `--explain` | Say what each flow became: the sweeps a call runs, vector or one cell at a time and why, the folds computed first, what fused into what, a `⇒`'s rounds; with `--emit-sv`, the circuit's stages, products and memories |
 | `--dump-llvm`, `--dump-dag`, `--no-simd` | Print the IR, print the dataflow, emit scalar loops only |
+| `--lang <en\|ja>` | The language of the hints under a refusal (`RHO_LANG` too; default English) |
+
+A refused line gets a hint when it looks like another notation's way of
+writing it (`X ◇+`, `+/X`, `np.sum(X)`, `X[i+1]`, `S = expr`, an open
+parenthesis, a misspelt name, a space one axis short), with the line as ρ
+writes it — checked by parsing the program with it before it is shown.
 
 ## From Python
 
