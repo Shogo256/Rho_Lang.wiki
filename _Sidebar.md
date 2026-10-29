@@ -7,5 +7,5 @@
 
 ---
 
-[Repository](https://github.com/Escoffier1156/Rho_Lang) ·
-[README](https://github.com/Escoffier1156/Rho_Lang#readme)
+[Repository](https://github.com/Shogo256/Rho_Lang) ·
+[README](https://github.com/Shogo256/Rho_Lang#readme)

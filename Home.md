@@ -52,7 +52,7 @@ nested arrays, data-dependent branching beyond `⇒`, an integer type, FFT.
 - [[Syntax-Reference]] — every glyph, its ASCII alias, and what it means
 - [[Verification]] — the reference interpreter, the differential test, the circuit leg, and what `!` checks
 
-The repository's [README](https://github.com/Escoffier1156/Rho_Lang#readme)
+The repository's [README](https://github.com/Shogo256/Rho_Lang#readme)
 states what ρ can do, what it claims and how each claim is checked; these
 pages are the reference.
 

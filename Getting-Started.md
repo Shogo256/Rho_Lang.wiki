@@ -13,7 +13,7 @@ maturin build --release && pip install target/wheels/rho_lang-*.whl   # your own
 To work on the compiler itself (Rust 1.88+ and clang):
 
 ```bash
-git clone https://github.com/Escoffier1156/Rho_Lang.git && cd Rho_Lang
+git clone https://github.com/Shogo256/Rho_Lang.git && cd Rho_Lang
 cargo build --release && cargo test
 ```
 
