@@ -60,4 +60,4 @@ pages are the reference.
 
 1.0.0. The language as specified, the three targets, the C ABI and the Python
 package, `rhoc --run`, the checks — 158 tests, a differential test on every
-push, wheels for Linux and Windows. Apache 2.0, Shogo Toda.
+push, wheels for Linux and Windows. AGPL-3.0 or a commercial license, Shogo Toda.
