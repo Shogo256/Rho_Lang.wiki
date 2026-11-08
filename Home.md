@@ -2,7 +2,7 @@
 
 ```
    _ __
-  | '_ \      ρ (RHO) 1.0.0
+  | '_ \      ρ (RHO) 1.2.0
   | |_) |     an array language in the line of APL
   | .__/      one source → a native kernel, a JAX module, a circuit
   |_|
@@ -58,6 +58,6 @@ pages are the reference.
 
 ## Status
 
-1.0.0. The language as specified, the three targets, the C ABI and the Python
+1.2.0. The language as specified, the three targets, the C ABI and the Python
 package, `rhoc --run`, the checks — 158 tests, a differential test on every
 push, wheels for Linux and Windows. AGPL-3.0 or a commercial license, Shogo Toda.
