@@ -91,11 +91,29 @@ does not depend on the number of threads or the grain (the threads test builds
 the same program for 1, 4, 7 and all threads and compares the bits); `?` is a
 hash, so a Monte Carlo run is reproducible.
 
+## Other machines and vector widths
+
+A vector step is 32 bytes on x86-64 and 16 on aarch64, and the width is a
+matter of speed alone: a test builds the same programs at 16, 32 and 64
+bytes, at f64 and f32, and every one gives the interpreter's cells. That is
+what lets a target have its own width.
+
+A kernel for aarch64 is held to the interpreter where it runs. A test builds
+it with `--target aarch64-linux-gnu` as a static library, with every sweep
+split across three threads, links it into a C program and runs that under
+`qemu-aarch64`: arithmetic, both shifts, a fold, a square root and a `⇒`,
+over cells that include both zeros and subnormals, bit for bit at f64 and
+f32. CI runs it on every push, and fails if it was skipped. `exp`, `log`,
+`sin` and `cos` are the target C library's and are measured rather than held:
+with the same glibc on both sides (2.43 here, and CI's older one), 0 of 65
+cells differed at either precision. Another C library may differ.
+
 ## Where to look
 
-- `tests/compiler_test.rs` — 168 tests: the language, the ABI, threads, fusion,
+- `tests/compiler_test.rs` — 185 tests: the language, the ABI, threads, fusion,
   kept scratch, the circuit (Verilator; skipped when it is not installed), the
-  JAX module (skipped when JAX is not importable), the command line, the
-  diagnostics
+  JAX module (skipped when JAX is not importable), the vector widths, the
+  aarch64 kernel (skipped without `qemu-aarch64` and a cross toolchain), the
+  command line, the diagnostics
 - `src/bin/difftest.rs` — the generator and the comparison
 - `.github/workflows/ci.yml` — what runs on every push

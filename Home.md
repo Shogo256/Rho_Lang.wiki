@@ -2,7 +2,7 @@
 
 ```
    _ __
-  | '_ \      ρ (RHO) 1.2.0
+  | '_ \      ρ (RHO) 1.3.0
   | |_) |     an array language in the line of APL
   | .__/      one source → a native kernel, a JAX module, a circuit
   |_|
@@ -34,6 +34,7 @@ rhoc jacobi.rho --tau 1e-12 --max-iter 200 --run INPUT=field.bin --write OUTPUT=
 | Target | How | Held to the interpreter |
 |---|---|---|
 | A native kernel (`.so`, C ABI, Python) | `rhoc program.rho` | bit for bit, at f64 and f32, with every sweep split across threads |
+| A static library for aarch64 (`.a`, C ABI), cross-compiled | `rhoc program.rho --target aarch64-linux-gnu --emit-static libk.a --symbol-prefix k` | bit for bit, at f64 and f32, under `qemu-aarch64`; `exp`, `log`, `sin` and `cos` are the target C library's and are not held |
 | A JAX module for CPU, GPU, TPU | `rhoc program.rho --emit-jax m.py` | bit for bit where XLA allows; within one ulp at the scale of the space where XLA reorders a fold or uses its own `exp` |
 | A SystemVerilog pipeline, one cell per clock | `rhoc program.rho --emit-sv dir --fixed 32.16` | bit for bit, in `real` and in fixed point; Yosys and nextpnr synthesise it |
 
@@ -58,6 +59,6 @@ pages are the reference.
 
 ## Status
 
-1.2.0. The language as specified, the three targets, the C ABI and the Python
-package, `rhoc --run`, the checks — 158 tests, a differential test on every
-push, wheels for Linux and Windows. AGPL-3.0 or a commercial license, Shogo Toda.
+1.3.0. The language as specified, the three targets, kernels for aarch64, the
+C ABI and the Python package, `rhoc --run`, the checks — 185 tests, a
+differential test on every push, wheels for Linux and Windows. AGPL-3.0 or a commercial license, Shogo Toda.

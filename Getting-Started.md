@@ -39,6 +39,8 @@ settled.
 | `--f32` | Compute at single precision |
 | `--threads <N>` | Split every sweep across `N` threads; `0` (default) is one per CPU. `RHO_THREADS` overrides at run time |
 | `--portable` | Build for any x86-64 rather than this machine |
+| `--target <TRIPLE>`, `--sysroot <PATH>` | Build for another machine, e.g. `aarch64-linux-gnu`: clang is given the triple, and the sysroot when one is named, and never `-march=native`. `x86_64` and `aarch64` are supported; 32-bit ARM is refused. A kernel for a machine other than this one is a static library alone, so `--emit-static` is required, no `.so` is written, and `--run` is refused; see below |
+| `--vector-bytes <16\|32\|64>` | Bytes per vector step in place of the target's own, 32 on x86-64 and 16 on aarch64. The cells are the same at every width |
 | `--bind NAME=0x…` | Point a space at an address the caller owns |
 | `--emit-static <LIB.a>`, `--symbol-prefix <P>` | Also write the kernel as a static library whose symbols are `P_exec_spaces`, `P_metadata`, ... in place of `rho_kernel_*`, so that several kernels link into one program |
 | `--emit-lean <FILE.lean>`, `--lean-namespace <NAME>`, `--lean-program-only` | Write the source's functions as Lean 4 definitions over the integers, for proofs about them, and stop: sums, products, `⌊` of a quotient by a whole constant, `ind`, `abs`, calls; a function outside that subset is named in a comment and left out, and a program block of such flows becomes `kernel`, one cell of OUTPUT from the same cell of each input (alone with `--lean-program-only`). A source of definitions alone is accepted |
@@ -47,7 +49,7 @@ settled.
 | `--fixed <W.F>` | Make the circuit's cells fixed point, e.g. `32.16` |
 | `--fuse` | With `--emit-sv`, compute each intermediate that one flow reads cell for cell inside that flow's stage, as the kernel does, and a part a stage reads twice once: fewer stages, registers and replay memories, and a longer path through a stage, so a slower clock |
 | `--constant-time`, `--public NAME,…` | Refuse the program unless its cells may be secrets: no division or residue by a non-constant, no `sqrt` `exp` `log` `sin` `cos` or fractional power, no `⇒`, and `⌷` only at positions made of `⍳`, constants and the `--public` spaces |
-| `--explain` | Say what each flow became: the sweeps a call runs, vector or one cell at a time and why, the folds computed first, what fused into what, a `⇒`'s rounds; with `--emit-sv`, the circuit's stages, products and memories |
+| `--explain` | Say what each flow became: the width of a vector step and the machine it was built for, the sweeps a call runs, vector or one cell at a time and why, the folds computed first, what fused into what, a `⇒`'s rounds; with `--emit-sv`, the circuit's stages, products and memories |
 | `--dump-llvm`, `--dump-dag`, `--no-simd` | Print the IR, print the dataflow, emit scalar loops only |
 | `--lang <en\|ja>` | The language of the hints under a refusal (`RHO_LANG` too; default English) |
 
@@ -100,6 +102,33 @@ engine.execute_spaces({"A": a, "B": b, "OUTPUT": c})
 A null output pointer makes the two-pointer form write in place; a null input
 pointer makes it return without touching memory. Scratch the kernel owns is kept
 between calls and freed when the library unloads.
+
+## A kernel for another machine
+
+`--target` builds the kernel for aarch64 from an x86-64 machine, as a static
+library to link into the program that runs there. clang needs the target's C
+headers, since the kernel's thread pool is C; on Ubuntu the cross toolchain
+brings them, and `--sysroot` names them anywhere else.
+
+```bash
+sudo apt install gcc-aarch64-linux-gnu qemu-user     # the target's headers and linker; qemu to run it here
+rhoc program.rho --target aarch64-linux-gnu --emit-static libk.a --symbol-prefix k
+clang --target=aarch64-linux-gnu -static main.c libk.a -lm -pthread -o main
+qemu-aarch64 ./main
+```
+
+```c
+void k_exec_with_args(const double *in, double *out);   /* float with --f32 */
+```
+
+The symbols are those of the C ABI below with the prefix in place of
+`rho_kernel`. A vector step is one NEON register, 16 bytes: two doubles or
+four singles (`--explain` says so, and `--vector-bytes` changes it). The
+multiply and the add are never fused, on aarch64 as on x86-64, so the cells
+are the interpreter's bit for bit; `exp`, `log`, `sin` and `cos` are the
+target C library's. 32-bit ARM (Cortex-A7 and the like) is refused: its NEON
+flushes subnormals to zero, and the kernel would not keep those bits. A
+target without threads or a C library (`aarch64-none-elf`) does not build.
 
 ## The other two targets
 
