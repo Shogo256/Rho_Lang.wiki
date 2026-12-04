@@ -108,6 +108,9 @@ f32. CI runs it on every push, and fails if it was skipped. `exp`, `log`,
 with the same glibc on both sides (2.43 here, and CI's older one), 0 of 65
 cells differed at either precision. Another C library may differ.
 
+Both kernels are held to the same interpreter, so one built for aarch64 gives
+the bits one built for x86-64 gives, those four functions apart.
+
 ## Where to look
 
 - `tests/compiler_test.rs` — 185 tests: the language, the ABI, threads, fusion,
