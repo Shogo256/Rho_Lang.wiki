@@ -109,11 +109,36 @@ with the same glibc on both sides (2.43 here, and CI's older one), 0 of 65
 cells differed at either precision. Another C library may differ.
 
 Both kernels are held to the same interpreter, so one built for aarch64 gives
-the bits one built for x86-64 gives, those four functions apart.
+the bits one built for x86-64 gives, those four functions and a NaN apart.
+A NaN is held as a NaN: its sign, its payload and whether it is quiet are the
+machine's. A NaN made by arithmetic is `fff8…` on x86-64 and `7ff8…` on
+aarch64.
+
+## The caller's floating-point control
+
+A kernel linked into a program would otherwise compute under whatever that
+program left in the control register (MXCSR on x86-64, FPCR on aarch64). A
+program built with `-ffast-math` flushes subnormals to zero, another may have
+changed the rounding, a third traps on an invalid operation. So every
+entrypoint saves the caller's control, computes under round-to-nearest with
+subnormals kept and every exception masked, and puts the caller's control
+back; the pool's threads are set the same. The register is read first and
+written only when it is not already the default, so the usual caller pays a
+read. The caller's exception flags stay raised; whether the kernel adds its
+own is not specified.
+
+A test calls kernels for this machine and for aarch64 under flush-to-zero,
+each rounding mode and trapping exceptions, over cells that include NaN and
+both infinities, through arithmetic, `⌈` and `⌊`, and a program that makes
+NaN out of numbers. Every state gives the usual state's bits, the usual
+state gives the interpreter's, and the caller's control comes back. With the
+save and restore taken out, the kernel on x86-64 dies of SIGFPE and the one
+on aarch64 gives other bits under flush-to-zero. `qemu-aarch64` has no trap
+enables, as most arm cores have none, so there that state runs as usual.
 
 ## Where to look
 
-- `tests/compiler_test.rs` — 185 tests: the language, the ABI, threads, fusion,
+- `tests/compiler_test.rs` — 186 tests: the language, the ABI, threads, fusion,
   kept scratch, the circuit (Verilator; skipped when it is not installed), the
   JAX module (skipped when JAX is not importable), the vector widths, the
   aarch64 kernel (skipped without `qemu-aarch64` and a cross toolchain), the
