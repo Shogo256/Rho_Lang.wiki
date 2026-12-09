@@ -12,7 +12,9 @@ program. It is slow and simple on purpose.
 ## The differential test
 
 `difftest` generates random programs — several inputs, folds, scans, lifts,
-turns, gathers, rolls, functions with bodies, `⇒` loops — compiles each at f64
+turns, gathers, rolls, grades, functions with bodies, `⇒` loops, walks that
+carry a state along an axis, spaces larger than the grid read shifted —
+compiles each at f64
 and f32 with every sweep split across three threads, runs it through both C
 entrypoints, and compares the cells with the interpreter **bit for bit**. It
 also takes whatever the `!` check claimed about the program and holds it to the
@@ -20,8 +22,9 @@ run: a claim the run contradicts is reported as unsound. CI runs six seeds on
 every push; locally, `./target/release/difftest 20260909 300`.
 
 ```
-seed 20260909: compared 235 (86 with two inputs, 101 iterating, 51 through a function),
-  skipped 65, mismatches 0, f32 mismatches 0, claims checked 156, unsound 0
+seed 20260909: compared 216 (74 with two inputs, 86 iterating, 36 through a function,
+  72 stretching through a lift, 46 walking, 37 grading), skipped 84, mismatches 0,
+  f32 mismatches 0, claims checked 131, unsound 0
 ```
 
 ## Integer programs
@@ -138,7 +141,7 @@ enables, as most arm cores have none, so there that state runs as usual.
 
 ## Where to look
 
-- `tests/compiler_test.rs` — 186 tests: the language, the ABI, threads, fusion,
+- `tests/compiler_test.rs` — 202 tests: the language, the ABI, threads, fusion,
   kept scratch, the circuit (Verilator; skipped when it is not installed), the
   JAX module (skipped when JAX is not importable), the vector widths, the
   aarch64 kernel (skipped without `qemu-aarch64` and a cross toolchain), the

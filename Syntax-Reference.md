@@ -21,6 +21,7 @@ smooth:{ X ((▷X + X + ▽X) / 3.0) }      /* a function of one            */
 | `→` | `->` | Flow: one complete sweep of the grid into the target |
 | `=` | | The output; `expr → =` ends the pipeline |
 | `⇒` | `=>` | Fixed point: `expr ⇒ X` sweeps until no cell moves by more than `𝜏` or `--max-iter` sweeps have run |
+| `⍀` | `\.` | Walk: `⍀0 XS → X { flows }` runs the flows once for each item of XS along axis 0, carrying a state from item to item (see below) |
 | `▷` `▽` | `>>` `<<` | The cell before / after along an axis, zero at the edge; a digit picks the axis (`▷0X`), else the innermost with more than one cell |
 | `◇+ ◇× ◇> ◇<` | `<>+` … | Fold: collapse an axis by sum, product, max, min; a digit picks the axis (`◇+1 X`) |
 | `◈+ ◈× ◈> ◈<` | `<.>+` … | Scan: the running fold; keeps the shape |
@@ -31,6 +32,7 @@ smooth:{ X ((▷X + X + ▽X) / 3.0) }      /* a function of one            */
 | `⍉` | `'` | `⍉X` reverses the axes; `1 0 ⍉ X` permutes them |
 | `↑` `↓` | `^.` `_.` | `k ↑ X` keeps the first `k` cells along an axis (the last for negative `k`); `k ↓ X` drops them |
 | `⌷` | `~` | `I ⌷ X` reads X at the position each cell of I names (floor), zero past its cells |
+| `⍋` `⍒` | `<\|` `>\|` | Grade: `⍋X` is, along an axis, the positions that put each line in rising order (`⍒`: falling); stable, -0 equal to +0, a NaN after every number either way. X is a space |
 | `?` | `?` | `?X` is a number in [0, 1) hashed from X's bits: random, without state |
 | `⌈` `⌊` | `>.` `<.` | Dyadic: the greater / the lesser; monadic (`⌈X`, `⌊X`): ceiling / floor |
 | `\|` | `\|` | `A \| B` is B modulo A with the sign of A; `0 \| B` is B |
@@ -44,7 +46,7 @@ smooth:{ X ((▷X + X + ▽X) / 3.0) }      /* a function of one            */
 | `$` | | Audit trace of the dataflow (`--dump-dag`) |
 | `/* … */` `// …` | | Comments |
 
-Binding, tight to loose: prefix function calls; `⍳ ⌽ ⍴ ⍉ ↑ ↓ ⌷` and the shifts;
+Binding, tight to loose: prefix function calls; `⍳ ⌽ ⍴ ⍉ ↑ ↓ ⌷ ⍋ ⍒` and the shifts;
 `× /`; `⌈ ⌊ |`; `+ -`; an infix call; the comparisons. Parenthesise anything
 you are not sure of; the examples do.
 
@@ -69,6 +71,50 @@ next flow begins, so a shift always reads a finished grid. `expr ⇒ X` needs X
 to exist first (`INPUT → X`), reads the previous round whole, and stops on the
 tolerance or the cap; the kernel reports which. A function whose body is flows
 runs those flows every round when called inside `⇒`.
+
+## Walks
+
+```rho
+{
+    XS:◯ □ 4096 1
+    M0:◯ □ 1
+    M0 → MEAN                          /* written before: carried       */
+    ⍀0 XS → X {                        /* each item of XS along axis 0  */
+        (X - MEAN) → D                 /* the item's own, read nowhere after: gone */
+        (MEAN + (0.05 × D)) → MEAN     /* the next item reads this      */
+        (ind (D > 3.0)) → FLAG         /* read after the walk: kept     */
+    }
+    (FLAG + (□0 MEAN)) → =             /* FLAG is 4096 1; MEAN the last */
+}
+```
+
+The body runs top to bottom once per item, in order along the axis. X is the
+item, XS's cells at one position (shape: XS without that axis). A space the
+body writes that existed before the walk is carried: each item reads what the
+one before left, and the walk leaves the last item's value. A space the body
+writes first is the item's own; read after the walk, it holds every item's
+value with the walked axis put back where it was (a one-cell value of a
+rank-1 XS takes XS's shape). The body may shift, fold, grade, gather and call
+functions over its spaces; it may not write `=`, iterate with `⇒`, change a
+carried space's shape, or read an item's own space before the item writes it.
+`◈` is a walk whose step is `+ × ⌈ ⌊`, which is why it can run in parallel; a
+walk cannot, and the kernel runs its items one after another.
+
+## Grades
+
+```rho
+{
+    INPUT:◯ □ 1000
+    (⍒INPUT) → BY                      /* positions, largest first       */
+    (BY ⌷ INPUT) → SORTED              /* the line in falling order      */
+    (32 ↑ SORTED) → =                  /* its 32 largest                 */
+}
+```
+
+A grade has its operand's shape; each cell is a position along the axis, from
+zero. For a rank-1 space the positions are also `⌷`'s, so a grade and a read
+sort; along an inner axis of a grid, add the line's start (`(⍒1 X) + (n ×
+(⍳0 X))`) first.
 
 ## Functions
 

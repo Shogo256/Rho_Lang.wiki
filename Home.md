@@ -2,7 +2,7 @@
 
 ```
    _ __
-  | '_ \      ρ (RHO) 1.3.1
+  | '_ \      ρ (RHO) 1.5.0
   | |_) |     an array language in the line of APL
   | .__/      one source → a native kernel, a JAX module, a circuit
   |_|
@@ -11,7 +11,8 @@
 ρ is an array language in the line of APL, compiled to native kernels. A
 program declares grids and writes flows over them, whole: a shift reads a
 neighbour, a fold collapses an axis, a scan runs along one, a lift stretches one
-array against another, `⇒` repeats a flow to a fixed point. Shapes are declared,
+array against another, a grade puts a line in order, `⇒` repeats a flow to a
+fixed point, and `⍀` walks an axis carrying a state from item to item. Shapes are declared,
 so one source becomes three things — a native kernel, a JAX module, a circuit —
 and every one of them is held to a reference interpreter.
 
@@ -59,6 +60,8 @@ pages are the reference.
 
 ## Status
 
-1.3.1. The language as specified, the three targets, kernels for aarch64, the
-C ABI and the Python package, `rhoc --run`, the checks — 186 tests, a
+1.5.0. The language as specified — 1.5 added the walk `⍀` and the grades
+`⍋ ⍒` — the three targets (the circuit does not take a walk or a grade yet),
+kernels for aarch64, the C ABI and the Python package, `rhoc --run`, the
+checks — 202 tests, a
 differential test on every push, wheels for Linux and Windows. AGPL-3.0 or a commercial license, Shogo Toda.
