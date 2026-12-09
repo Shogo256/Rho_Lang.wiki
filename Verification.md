@@ -22,9 +22,9 @@ run: a claim the run contradicts is reported as unsound. CI runs six seeds on
 every push; locally, `./target/release/difftest 20260909 300`.
 
 ```
-seed 20260909: compared 216 (74 with two inputs, 86 iterating, 36 through a function,
-  72 stretching through a lift, 46 walking, 37 grading), skipped 84, mismatches 0,
-  f32 mismatches 0, claims checked 131, unsound 0
+seed 20260909: compared 232 (67 with two inputs, 85 iterating, 41 through a function,
+  63 stretching through a lift, 62 walking, 44 grading, 102 picking), skipped 68,
+  mismatches 0, f32 mismatches 0, claims checked 144, unsound 0
 ```
 
 ## Integer programs
@@ -58,10 +58,12 @@ seed 20260909 (integers mod q): compared 20, skipped 0, mismatches 0,
 
 `DIFFTEST_SV=1` adds a leg that emits each program as a circuit, simulates it
 with Verilator and compares the cells with the interpreter, again bit for bit
-(87 of 88 generated programs at the last count; the one left is a construct the
-emitter refuses with a line). Where fusing changes the circuit (`--fuse`), the
-fused circuit is simulated and compared too: 21 of 28 programs in the last
-40 rounds. Fixed-point circuits are compared with the fixed-point
+— walks, grades and `pick` included: at seed 424242 over 80 rounds, 94
+circuits compared (43 of them fused), 0 mismatches, with every walk and
+grade the circuit takes reaching it (15 of 18 walks and 14 of 16 grades; the
+rest were refused by `!` or by a lift the circuit does not take yet). Where
+fusing changes the circuit (`--fuse`), the fused circuit is simulated and
+compared too. Fixed-point circuits are compared with the fixed-point
 interpreter. The JAX module is held to the interpreter bit for bit
 where XLA allows, and within one ulp at the scale of the space where XLA
 reorders a fold or uses its own `exp`; the tolerances were measured, not
@@ -141,7 +143,7 @@ enables, as most arm cores have none, so there that state runs as usual.
 
 ## Where to look
 
-- `tests/compiler_test.rs` — 202 tests: the language, the ABI, threads, fusion,
+- `tests/compiler_test.rs` — 205 tests: the language, the ABI, threads, fusion,
   kept scratch, the circuit (Verilator; skipped when it is not installed), the
   JAX module (skipped when JAX is not importable), the vector widths, the
   aarch64 kernel (skipped without `qemu-aarch64` and a cross toolchain), the

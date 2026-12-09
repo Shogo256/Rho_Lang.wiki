@@ -63,5 +63,5 @@ pages are the reference.
 1.5.0. The language as specified — 1.5 added the walk `⍀` and the grades
 `⍋ ⍒` — the three targets (the circuit does not take a walk or a grade yet),
 kernels for aarch64, the C ABI and the Python package, `rhoc --run`, the
-checks — 202 tests, a
+checks — 205 tests, a
 differential test on every push, wheels for Linux and Windows. AGPL-3.0 or a commercial license, Shogo Toda.
