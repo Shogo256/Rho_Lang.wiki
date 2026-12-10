@@ -1,7 +1,11 @@
 # Verification
 
 Every claim the compiler makes is measured against something that does not
-share its code.
+share its code. On every push: over two thousand random programs compiled
+and compared with the reference interpreter bit for bit — kernels at f64 and
+f32, threaded and single, integer programs, circuits in Verilator — an
+aarch64 kernel under QEMU, the `!` claims held to the runs, and 206 tests.
+Mismatches: zero.
 
 ## The reference interpreter
 

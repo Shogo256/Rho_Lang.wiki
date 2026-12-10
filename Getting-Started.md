@@ -1,5 +1,9 @@
 # Getting Started
 
+In a few minutes: install `rhoc`, compile a program, run it from the command
+line, call it from Python or C, and emit the same program as a JAX module or
+a circuit — each giving the same cells.
+
 ## Install
 
 The Python package ships the compiler; clang (LLVM 15 or newer) must be on the
@@ -142,3 +146,8 @@ The JAX module returns every written space with `rho_sweeps` and
 without `⇒`. The circuit is one cell per clock with line buffers for the
 shifts, accumulators for the folds and block RAM for `⇒`; Verilator simulates
 it against the interpreter and Yosys synthesises it; see [[Verification]].
+
+A circuit takes one frame per call: the cells of its inputs on consecutive
+clocks, `OUTPUT`'s cells out with `out_valid`, and a reset before the next
+frame. Scheduling it, buffering its input and routing its result belong to
+the HDL around it.

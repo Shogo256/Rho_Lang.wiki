@@ -1,7 +1,9 @@
 # Syntax Reference
 
-A program is a block `{ … }` of declarations and flows, one per line, optionally
-preceded by function definitions. Every glyph has an ASCII alias.
+The whole language is on this page: one glyph per operation, each with an
+ASCII alias, and seven named functions. A program is
+a block `{ … }` of declarations and flows, one per line, optionally preceded
+by function definitions.
 
 ```rho
 smooth:{ X ((▷X + X + ▽X) / 3.0) }      /* a function of one            */

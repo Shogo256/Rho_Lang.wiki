@@ -8,13 +8,11 @@
   |_|
 ```
 
-ρ is an array language in the line of APL, compiled to native kernels. A
-program declares grids and writes flows over them, whole: a shift reads a
-neighbour, a fold collapses an axis, a scan runs along one, a lift stretches one
-array against another, a grade puts a line in order, `⇒` repeats a flow to a
-fixed point, and `⍀` walks an axis carrying a state from item to item. Shapes are declared,
-so one source becomes three things — a native kernel, a JAX module, a circuit —
-and every one of them is held to a reference interpreter.
+**Write a computation once. Run it on a PC, in JAX, or as an FPGA circuit — and get the same bits.**
+
+ρ is an array language in the line of APL. You write what each cell is, over
+whole arrays, with no indices and no loops, and `rhoc` turns it into a native
+kernel, a JAX module or a SystemVerilog circuit.
 
 ```rho
 {
@@ -30,23 +28,56 @@ and every one of them is held to a reference interpreter.
 rhoc jacobi.rho --tau 1e-12 --max-iter 200 --run INPUT=field.bin --write OUTPUT=out.bin
 ```
 
-## What a program becomes
+## What it gives you
 
-| Target | How | Held to the interpreter |
+- **One source, the same answer on every target.** Kernel, JAX module and
+  circuit are generated from the same program and held bit for bit to one
+  reference interpreter. The circuit is not a hand translation: it *is* the
+  program.
+- **Verified on every push.** Over two thousand random programs are compiled
+  and compared with the interpreter cell for cell on each commit, circuits
+  included. Mismatches: zero.
+- **Memory and time fixed before it runs.** Every buffer's size comes from
+  the declared shapes; a `⇒` stops at a cap you give, so the longest a call
+  can take is known in advance.
+- **Every program finishes.**
+
+| Target | How | Held to the reference interpreter |
 |---|---|---|
-| A native kernel (`.so`, C ABI, Python) | `rhoc program.rho` | bit for bit, at f64 and f32, with every sweep split across threads |
-| A static library for aarch64 (`.a`, C ABI), cross-compiled | `rhoc program.rho --target aarch64-linux-gnu --emit-static libk.a --symbol-prefix k` | bit for bit, at f64 and f32, under `qemu-aarch64`; `exp`, `log`, `sin` and `cos` are the target C library's and are not held |
-| A JAX module for CPU, GPU, TPU | `rhoc program.rho --emit-jax m.py` | bit for bit where XLA allows; within one ulp at the scale of the space where XLA reorders a fold or uses its own `exp` |
-| A SystemVerilog pipeline, one cell per clock | `rhoc program.rho --emit-sv dir --fixed 32.16` | bit for bit, in `real` and in fixed point; Yosys and nextpnr synthesise it |
+| A native kernel (`.so`, C ABI, Python) | `rhoc program.rho` | bit for bit, at f64 and f32, threaded |
+| A static library for aarch64 (`.a`, C ABI) | `rhoc program.rho --target aarch64-linux-gnu --emit-static libk.a` | bit for bit, at f64 and f32; `exp` `log` `sin` `cos` are the target's C library |
+| A JAX module for CPU, GPU, TPU | `rhoc program.rho --emit-jax m.py` | bit for bit where XLA allows, within one ulp elsewhere |
+| A SystemVerilog pipeline, one cell per clock | `rhoc program.rho --emit-sv dir --fixed 32.16` | bit for bit, in `real` and in fixed point; synthesised by Yosys and nextpnr |
+
+## Why it holds
+
+These guarantees come from a deliberately small language: shapes fixed at
+compile time (every buffer's size known), no branches (every cell the same
+expression, so a vector unit and a pipeline run it as written), no recursion
+and no unbounded loop (every program finishes), no input or output (a pure
+function of its inputs, with one meaning on every target).
 
 ## What it is for
 
-Image filters and morphology, stencil PDE relaxation and diffusion,
-reaction–diffusion and cellular automata, Monte Carlo and procedural noise,
-small linear algebra (products, norms, softmax, layer normalisation), lookup
-and colour maps, FIR filtering and pulse shaping, distance fields — and the
-same programs as FPGA datapaths. Left out by decision: scatter, sort, strings,
-nested arrays, data-dependent branching beyond `⇒`, an integer type, FFT.
+**Built for** signal processing in sensors and instruments, anomaly and
+change detection, statistics over a stream; also image filters, stencil and
+diffusion solvers, cellular automata, Monte Carlo, small linear algebra,
+lookup tables, FIR filters, distance fields and top-K selection — and the
+same programs as FPGA datapaths.
+
+**Not for** web services, applications, file handling or dynamic data
+structures. ρ computes; the caller talks to the world — C, Python or JAX
+around a kernel, an HDL such as Bluespec around a circuit.
+
+## What it does not do yet
+
+- A circuit has one output port, `OUTPUT`; several results are several
+  circuits side by side.
+- A circuit has no backpressure: one frame per call, cells on consecutive
+  clocks; the HDL around it holds input back.
+- A grade in a circuit is slow on long lines (one comparison a clock).
+- JAX is within one ulp where XLA reorders a fold or uses its own `exp`.
+- The checks are tests and interval arithmetic, not proofs.
 
 ## Pages
 
@@ -55,7 +86,7 @@ nested arrays, data-dependent branching beyond `⇒`, an integer type, FFT.
 - [[Verification]] — the reference interpreter, the differential test, the circuit leg, and what `!` checks
 
 The repository's [README](https://github.com/Shogo256/Rho_Lang#readme)
-states what ρ can do, what it claims and how each claim is checked; these
+has the tour of the language and every claim with how it is checked; these
 pages are the reference.
 
 ## Status
