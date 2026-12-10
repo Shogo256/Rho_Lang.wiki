@@ -58,10 +58,10 @@ seed 20260909 (integers mod q): compared 20, skipped 0, mismatches 0,
 
 `DIFFTEST_SV=1` adds a leg that emits each program as a circuit, simulates it
 with Verilator and compares the cells with the interpreter, again bit for bit
-— walks, grades and `pick` included: at seed 424242 over 80 rounds, 94
-circuits compared (43 of them fused), 0 mismatches, with every walk and
-grade the circuit takes reaching it (15 of 18 walks and 14 of 16 grades; the
-rest were refused by `!` or by a lift the circuit does not take yet). Where
+— walks, grades, choices `◐` and spaces read under two lifts at once
+included: at seed 424242 over 80 rounds, 111 circuits compared (50 of them
+fused), 0 mismatches (94 before 1.7, which refused a space read under two
+lifts). Where
 fusing changes the circuit (`--fuse`), the fused circuit is simulated and
 compared too. Fixed-point circuits are compared with the fixed-point
 interpreter. The JAX module is held to the interpreter bit for bit
@@ -143,7 +143,7 @@ enables, as most arm cores have none, so there that state runs as usual.
 
 ## Where to look
 
-- `tests/compiler_test.rs` — 205 tests: the language, the ABI, threads, fusion,
+- `tests/compiler_test.rs` — 206 tests: the language, the ABI, threads, fusion,
   kept scratch, the circuit (Verilator; skipped when it is not installed), the
   JAX module (skipped when JAX is not importable), the vector widths, the
   aarch64 kernel (skipped without `qemu-aarch64` and a cross toolchain), the

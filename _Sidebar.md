@@ -1,4 +1,4 @@
-### ρ (RHO) 1.6
+### ρ (RHO) 1.7
 
 - [[Home]]
 - [[Getting-Started]]
