@@ -4,7 +4,7 @@ Every claim the compiler makes is measured against something that does not
 share its code. On every push: over two thousand random programs compiled
 and compared with the reference interpreter bit for bit — kernels at f64 and
 f32, threaded and single, integer programs, circuits in Verilator — an
-aarch64 kernel under QEMU, the `!` claims held to the runs, and 206 tests.
+aarch64 kernel under QEMU, the `!` claims held to the runs, and 210 tests.
 Mismatches: zero.
 
 ## The reference interpreter
@@ -147,7 +147,7 @@ enables, as most arm cores have none, so there that state runs as usual.
 
 ## Where to look
 
-- `tests/compiler_test.rs` — 206 tests: the language, the ABI, threads, fusion,
+- `tests/compiler_test.rs` — 202 tests: the language, the ABI, threads, fusion,
   kept scratch, the circuit (Verilator; skipped when it is not installed), the
   JAX module (skipped when JAX is not importable), the vector widths, the
   aarch64 kernel (skipped without `qemu-aarch64` and a cross toolchain), the

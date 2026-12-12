@@ -2,7 +2,7 @@
 
 ```
    _ __
-  | '_ \      ρ (RHO) 1.7.0
+  | '_ \      ρ (RHO) 1.7.1
   | |_) |     an array language in the line of APL
   | .__/      one source → a native kernel, a JAX module, a circuit
   |_|
@@ -91,9 +91,9 @@ pages are the reference.
 
 ## Status
 
-1.7.0. The language as specified — 1.6 added the choice `◐` and took walks
+1.7.1. The language as specified — 1.6 added the choice `◐` and took walks
 and grades into the circuit, 1.7 a space read under two lifts at once (the
 table of every pair) — the three targets,
 kernels for aarch64, the C ABI and the Python package, `rhoc --run`, the
-checks — 206 tests, a
+checks — 210 tests, a
 differential test on every push, wheels for Linux and Windows. AGPL-3.0 or a commercial license, Shogo Toda.
