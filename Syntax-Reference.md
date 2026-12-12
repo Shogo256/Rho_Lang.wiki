@@ -17,37 +17,37 @@ smooth:{ X ((▷X + X + ▽X) / 3.0) }      /* a function of one            */
 
 ## Glyphs
 
-| Glyph | ASCII | Meaning |
-|---|---|---|
-| `◯` `□` | `matrix` `shape` | `NAME:◯ □ d0 d1 …` declares a space of that shape |
-| `→` | `->` | Flow: one complete sweep of the grid into the target |
-| `=` | | The output; `expr → =` ends the pipeline |
-| `⇒` | `=>` | Fixed point: `expr ⇒ X` sweeps until no cell moves by more than `𝜏` or `--max-iter` sweeps have run |
-| `⍀` | `\.` | Walk: `⍀0 XS → X { flows }` runs the flows once for each item of XS along axis 0, carrying a state from item to item (see below) |
-| `▷` `▽` | `>>` `<<` | The cell before / after along an axis, zero at the edge; a digit picks the axis (`▷0X`), else the innermost with more than one cell |
-| `◇+ ◇× ◇> ◇<` | `<>+` … | Fold: collapse an axis by sum, product, max, min; a digit picks the axis (`◇+1 X`) |
-| `◈+ ◈× ◈> ◈<` | `<.>+` … | Scan: the running fold; keeps the shape |
-| `□` (in an expression) | `[]` | Lift: `□1 X` inserts a length-1 axis, which then broadcasts |
-| `⍳` | `#` | `⍳0 X` is each cell's coordinate along axis 0, from zero |
-| `⌽` | `%` | `k ⌽ X` rotates by `k` (wrapping); `⌽X` reverses |
-| `⍴` | `\` | `2 3 ⍴ X` reads X's cells, in order, into that shape |
-| `⍉` | `'` | `⍉X` reverses the axes; `1 0 ⍉ X` permutes them |
-| `↑` `↓` | `^.` `_.` | `k ↑ X` keeps the first `k` cells along an axis (the last for negative `k`); `k ↓ X` drops them |
-| `⌷` | `~` | `I ⌷ X` reads X at the position each cell of I names (floor), zero past its cells |
-| `⍋` `⍒` | `<\|` `>\|` | Grade: `⍋X` is, along an axis, the positions that put each line in rising order (`⍒`: falling); stable, -0 equal to +0, a NaN after every number either way. X is a space |
-| `?` | `?` | `?X` is a number in [0, 1) hashed from X's bits: random, without state |
-| `⌈` `⌊` | `>.` `<.` | Dyadic: the greater / the lesser; monadic (`⌈X`, `⌊X`): ceiling / floor |
-| `\|` | `\|` | `A \| B` is B modulo A with the sign of A; `0 \| B` is B |
-| `+ - × / ^` | `+ - * / ^` | Element-wise; a whole exponent is repeated multiplication |
-| `< > <= >= ==` | | Masks: `A > B` is A where it holds, 0 elsewhere. No boolean type, no branch |
-| `exp log sqrt sin cos abs ind` | | Named functions; `ind X` is 1 where X is nonzero |
-| `◐` | `<?>` | `◐ C A B`: A where C holds, B where it does not, each untouched; C is read as `ind` reads it. Written as a call: it takes three |
-| `𝜏` | `τ` | The threshold constant, bound by `--tau` (default `0.0`) |
-| `name:{ params body }` | | A function: an expression body, or flows ending in `→ =`; called prefix (`f A B`) or, for two parameters, infix (`A f B`) |
-| `&[0x…]:NAME:◯ □ …` | `@` | A space bound to an address the caller owns |
-| `!` | | A constraint checked at compile time, see [[Verification]] |
-| `$` | | Audit trace of the dataflow (`--dump-dag`) |
-| `/* … */` `// …` | | Comments |
+| Glyph | ASCII | Meaning | Wasan |
+|---|---|---|---|
+| `◯` `□` | `matrix` `shape` | `NAME:◯ □ d0 d1 …` declares a space of that shape | 円理 enri, 方陣 hōjin |
+| `→` | `->` | Flow: one complete sweep of the grid into the target | 流転 ruten |
+| `=` | | The output; `expr → =` ends the pipeline | 答 tō |
+| `⇒` | `=>` | Fixed point: `expr ⇒ X` sweeps until no cell moves by more than `𝜏` or `--max-iter` sweeps have run | |
+| `⍀` | `\.` | Walk: `⍀0 XS → X { flows }` runs the flows once for each item of XS along axis 0, carrying a state from item to item (see below) | |
+| `▷` `▽` | `>>` `<<` | The cell before / after along an axis, zero at the edge; a digit picks the axis (`▷0X`), else the innermost with more than one cell | 算盤 soroban: a bead moved one place |
+| `◇+ ◇× ◇> ◇<` | `<>+` … | Fold: collapse an axis by sum, product, max, min; a digit picks the axis (`◇+1 X`) | 垜積 dasseki |
+| `◈+ ◈× ◈> ◈<` | `<.>+` … | Scan: the running fold; keeps the shape | 垜積 dasseki |
+| `□` (in an expression) | `[]` | Lift: `□1 X` inserts a length-1 axis, which then broadcasts | 方陣 hōjin |
+| `⍳` | `#` | `⍳0 X` is each cell's coordinate along axis 0, from zero | |
+| `⌽` | `%` | `k ⌽ X` rotates by `k` (wrapping); `⌽X` reverses | |
+| `⍴` | `\` | `2 3 ⍴ X` reads X's cells, in order, into that shape | |
+| `⍉` | `'` | `⍉X` reverses the axes; `1 0 ⍉ X` permutes them | |
+| `↑` `↓` | `^.` `_.` | `k ↑ X` keeps the first `k` cells along an axis (the last for negative `k`); `k ↓ X` drops them | |
+| `⌷` | `~` | `I ⌷ X` reads X at the position each cell of I names (floor), zero past its cells | |
+| `⍋` `⍒` | `<\|` `>\|` | Grade: `⍋X` is, along an axis, the positions that put each line in rising order (`⍒`: falling); stable, -0 equal to +0, a NaN after every number either way. X is a space | |
+| `?` | `?` | `?X` is a number in [0, 1) hashed from X's bits: random, without state | |
+| `⌈` `⌊` | `>.` `<.` | Dyadic: the greater / the lesser; monadic (`⌈X`, `⌊X`): ceiling / floor | |
+| `\|` | `\|` | `A \| B` is B modulo A with the sign of A; `0 \| B` is B | |
+| `+ - × / ^` | `+ - * / ^` | Element-wise; a whole exponent is repeated multiplication | |
+| `< > <= >= ==` | | Masks: `A > B` is A where it holds, 0 elsewhere. No boolean type, no branch | |
+| `exp log sqrt sin cos abs ind` | | Named functions; `ind X` is 1 where X is nonzero | |
+| `◐` | `<?>` | `◐ C A B`: A where C holds, B where it does not, each untouched; C is read as `ind` reads it. Written as a call: it takes three | |
+| `𝜏` | `τ` | The threshold constant, bound by `--tau` (default `0.0`) | |
+| `name:{ params body }` | | A function: an expression body, or flows ending in `→ =`; called prefix (`f A B`) or, for two parameters, infix (`A f B`) | |
+| `&[0x…]:NAME:◯ □ …` | `@` | A space bound to an address the caller owns | |
+| `!` | | A constraint checked at compile time, see [[Verification]] | |
+| `$` | | Audit trace of the dataflow (`--dump-dag`) | 算額 sangaku: the work hung up to be checked |
+| `/* … */` `// …` | | Comments | |
 
 Binding, tight to loose: prefix function calls and `◐`; `⍳ ⌽ ⍴ ⍉ ↑ ↓ ⌷ ⍋ ⍒` and the shifts;
 `× /`; `⌈ ⌊ |`; `+ -`; an infix call; the comparisons. Parenthesise anything
